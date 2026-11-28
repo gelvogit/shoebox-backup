@@ -1,4 +1,4 @@
-# Shoebox
+<h1><img src="docs/logo.svg" alt="" width="40" height="40" align="top"> Shoebox</h1>
 
 [![ci](https://github.com/gelvogit/shoebox-backup/actions/workflows/ci.yml/badge.svg)](https://github.com/gelvogit/shoebox-backup/actions/workflows/ci.yml)
 ![Python 3.8+](https://img.shields.io/badge/python-3.8%2B-blue)

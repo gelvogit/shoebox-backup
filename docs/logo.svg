@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="64" height="64">
+  <title>Shoebox</title>
+  <rect x="3" y="11" width="26" height="17" rx="2" fill="#2f6f5e"/>
+  <rect x="1" y="5" width="30" height="7" rx="2" fill="#b58a5a"/>
+  <rect x="12" y="16" width="8" height="3" rx="1.5" fill="#ffffff"/>
+</svg>
