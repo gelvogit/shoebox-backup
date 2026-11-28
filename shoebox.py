@@ -35,7 +35,7 @@ import xml.etree.ElementTree as ET
 from email.message import EmailMessage
 from email.utils import formataddr, formatdate
 
-VERSION = "0.5.0"
+VERSION = "0.5.1"
 HERE = os.path.dirname(os.path.realpath(__file__))
 RUN_RE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})-(\d{2})(\d{2})$")  # run id, e.g. 2026-11-24-0030
 MONTH_RE = re.compile(r"^\d{4}-\d{2}$")
@@ -1207,162 +1207,228 @@ def report_text(st):
     return "\n".join(out) + "\n"
 
 
-GREEN, RED, AMBER, GREY = "#1a7f37", "#cf222e", "#9a6700", "#57606a"
-TD = (
-    'style="padding:6px 10px;border-bottom:1px solid #eaeef2;vertical-align:top;'
-    'word-break:break-word;overflow-wrap:anywhere"'
-)
+# Colours and fonts from the website (gelvogit.github.io/shoebox-backup). Inline styles and tables only:
+# mail clients drop <style> blocks, web fonts and SVG, so the logo is drawn with coloured boxes.
+BG, SURFACE, INK, MUTED, LINE = "#f5f7f9", "#ffffff", "#16202a", "#566272", "#dce2e8"
+ACCENT, ACCENT_SOFT, KRAFT = "#2f6f5e", "#e3efea", "#b58a5a"
+RED, RED_SOFT, AMBER, AMBER_SOFT, GREY, GREY_SOFT = "#b42318", "#fdecea", "#8a5a00", "#fdf3d7", "#566272", "#eef1f4"
+SANS = "Inter,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif"
+DISPLAY = "'Space Grotesk',-apple-system,'Segoe UI',Helvetica,Arial,sans-serif"
+MONO = "'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"
+SITE = "https://gelvogit.github.io/shoebox-backup/"
+TD = 'style="padding:10px 8px;border-bottom:1px solid %s;vertical-align:top;overflow-wrap:anywhere"' % LINE
 TH = (
-    'style="padding:6px 10px;border-bottom:2px solid #d0d7de;text-align:left;font-size:14px;color:#57606a;'
-    'text-transform:uppercase;letter-spacing:.04em;white-space:nowrap"'
+    'style="padding:0 8px 8px;border-bottom:1px solid %s;text-align:left;font-size:12px;font-weight:600;color:%s;'
+    'text-transform:uppercase;letter-spacing:.06em;white-space:nowrap"' % (LINE, MUTED)
 )
-TDR = 'style="padding:6px 10px;border-bottom:1px solid #eaeef2;vertical-align:top;text-align:right;white-space:nowrap"'
+TDR = (
+    'style="padding:10px 8px;border-bottom:1px solid %s;vertical-align:top;text-align:right;white-space:nowrap;'
+    'color:%s"' % (LINE, MUTED)
+)
 esc = html.escape
 
 
-def _code(text):
+def _code(text, colour=INK, size=14):
     """Monospace text; the empty spans around dots stop mail clients turning names like site.com into links."""
-    return '<code style="font-size:15px">%s</code>' % esc(str(text)).replace(".", "<span>.</span>")
+    return '<span style="font-family:%s;font-size:%dpx;color:%s">%s</span>' % (
+        MONO,
+        size,
+        colour,
+        esc(str(text)).replace(".", "<span>.</span>"),
+    )
 
 
-def _pill(colour, text):
+def _pill(colour, soft, text):
     return (
-        '<span style="display:inline-block;padding:1px 8px;border-radius:10px;white-space:nowrap;'
-        'background:%s;color:#fff;font-size:14px;font-weight:600">%s</span>' % (colour, esc(text))
+        '<span style="display:inline-block;padding:2px 9px;border-radius:999px;white-space:nowrap;'
+        'background:%s;color:%s;font-size:12px;font-weight:600;letter-spacing:.03em">%s</span>'
+        % (soft, colour, esc(text))
     )
 
 
 def _badge(rc):
     rc = str(rc)
     return {
-        "0": _pill(GREEN, "OK"),
-        "True": _pill(GREEN, "OK"),
-        "warn": _pill(AMBER, "WARNING"),
-        "dry-run": _pill(GREY, "DRY RUN"),
-    }.get(rc, _pill(RED, "FAILED"))
+        "0": _pill(ACCENT, ACCENT_SOFT, "OK"),
+        "True": _pill(ACCENT, ACCENT_SOFT, "OK"),
+        "warn": _pill(AMBER, AMBER_SOFT, "WARNING"),
+        "dry-run": _pill(GREY, GREY_SOFT, "DRY RUN"),
+    }.get(rc, _pill(RED, RED_SOFT, "FAILED"))
 
 
 def _section(title, body, note=""):
-    return '<h3 style="margin:26px 0 8px;font-size:18px;color:#24292f">%s</h3>%s%s' % (
+    return '<h2 style="margin:30px 0 4px;font-family:%s;font-size:19px;font-weight:700;color:%s">%s</h2>%s%s' % (
+        DISPLAY,
+        INK,
         esc(title),
-        '<p style="margin:0 0 8px;color:#57606a;font-size:15px">%s</p>' % note if note else "",
+        '<p style="margin:0 0 12px;color:%s;font-size:14px;line-height:1.5">%s</p>' % (MUTED, note)
+        if note
+        else '<div style="height:8px"></div>',
         body,
     )
 
 
 def _table(head, rows, right=()):
-    h = "".join("<th %s>%s</th>" % (TH, esc(x)) for x in head)
+    h = "".join(
+        "<th %s>%s</th>" % (TH.replace("text-align:left", "text-align:right") if n in right else TH, esc(x))
+        for n, x in enumerate(head)
+    )
     b = "".join(
         "<tr>%s</tr>" % "".join("<td %s>%s</td>" % (TDR if n in right else TD, c) for n, c in enumerate(r))
         for r in rows
     )
     return (
-        '<table cellspacing="0" cellpadding="0" style="border-collapse:collapse;width:100%%;font-size:16px">'
+        '<table role="presentation" cellspacing="0" cellpadding="0" '
+        'style="border-collapse:collapse;width:100%%;font-size:15px">'
         "<tr>%s</tr>%s</table>" % (h, b)
     )
 
 
+def _name(label, path=""):
+    """An archive or database name, with its path in small grey type underneath."""
+    return _code(label, INK, 14) + ("<br>%s" % _code(path, MUTED, 12) if path else "")
+
+
 def _tile(label, value, sub=""):
     return (
-        '<td style="padding:10px 12px;background:#f6f8fa;border-radius:6px;width:25%%;vertical-align:top">'
-        '<div style="font-size:14px;color:#57606a">%s</div>'
-        '<div style="font-size:21px;font-weight:600;color:#24292f">%s</div>'
-        '<div style="font-size:14px;color:#57606a">%s</div></td>' % (esc(label), esc(value), esc(sub))
+        '<td style="padding:12px 14px;background:%s;border:1px solid %s;border-radius:10px;width:25%%;'
+        'vertical-align:top">'
+        '<div style="font-size:12px;font-weight:600;color:%s;text-transform:uppercase;letter-spacing:.06em">%s</div>'
+        '<div style="font-family:%s;font-size:22px;font-weight:700;color:%s;margin-top:4px">%s</div>'
+        '<div style="font-size:13px;color:%s;margin-top:2px">%s</div></td>'
+        % (BG, LINE, MUTED, esc(label), DISPLAY, INK, esc(value), MUTED, esc(sub))
+    )
+
+
+def _logo():
+    """The Shoebox box mark (green box, kraft lid, white slot), built from table cells so every client shows it."""
+    return (
+        '<table role="presentation" cellspacing="0" cellpadding="0" style="border-collapse:collapse"><tr><td>'
+        '<div style="width:30px;height:7px;background:%s;border-radius:2px"></div>'
+        '<div style="width:26px;height:17px;background:%s;border-radius:0 0 2px 2px;margin:0 2px;text-align:center">'
+        '<div style="display:inline-block;width:8px;height:3px;background:#ffffff;border-radius:2px;margin-top:5px">'
+        "</div></div></td></tr></table>" % (KRAFT, ACCENT)
     )
 
 
 def report_html(st):
     errors = st["errors"]
-    banner_c = GREEN if errors == 0 else RED
-    banner_t = "&#10004; Backup OK" if errors == 0 else "&#10008; %d error%s" % (errors, "" if errors == 1 else "s")
-    p = [
-        '<div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;max-width:1200px;'
-        'margin:0 auto;color:#24292f">',
-        '<div style="background:%s;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0">'
-        '<div style="font-size:15px;opacity:.9">%s &middot; Shoebox &middot; %s</div>'
-        '<div style="font-size:25px;font-weight:700">%s</div></div>'
-        % (banner_c, esc(st["label"]), esc(st["started"]), banner_t),
-        '<div style="border:1px solid #d0d7de;border-top:0;border-radius:0 0 8px 8px;padding:16px 20px">',
-    ]
-    if st["warnings"]:
-        p.append(
-            '<div style="background:#fff8c5;border:1px solid #d4a72c;border-radius:6px;padding:10px 12px;'
-            'margin-bottom:12px;color:%s"><b>Warnings</b><br>%s</div>'
-            % (AMBER, "<br>".join(esc(w) for w in st["warnings"]))
-        )
+    if errors == 0:
+        colour, soft, mark, title = ACCENT, ACCENT_SOFT, "&#10003;", "Backup OK"
+        if st["warnings"]:
+            colour, soft, mark, title = AMBER, AMBER_SOFT, "!", "Backup OK, with warnings"
+    else:
+        colour, soft, mark = RED, RED_SOFT, "&#10007;"
+        title = "%d error%s" % (errors, "" if errors == 1 else "s")
     ok = sum(1 for u in st["uploads"] if u["ok"])
     used, alloc = st.get("dropbox_used"), st.get("dropbox_allocated")
     space = "%.1f%% of Dropbox used" % (used * 100.0 / alloc) if used and alloc else ""
+    p = [
+        '<div style="font-family:%s;max-width:760px;margin:0 auto;color:%s;font-size:15px;line-height:1.45">'
+        % (SANS, INK),
+        # brand bar
+        '<table role="presentation" cellspacing="0" cellpadding="0" style="width:100%%;border-collapse:collapse;'
+        'margin:4px 0 14px"><tr>'
+        '<td style="width:38px;vertical-align:middle">%s</td>'
+        '<td style="vertical-align:middle;font-family:%s;font-size:20px;font-weight:700;color:%s">Shoebox</td>'
+        '<td style="vertical-align:middle;text-align:right;font-size:13px;color:%s">%s</td></tr></table>'
+        % (_logo(), DISPLAY, INK, MUTED, _code(st["label"], MUTED, 13)),
+        # card
+        '<div style="background:%s;border:1px solid %s;border-radius:14px;overflow:hidden">' % (SURFACE, LINE),
+        '<div style="height:5px;background:%s"></div>' % colour,
+        '<div style="padding:22px 22px 8px">',
+        # status
+        '<table role="presentation" cellspacing="0" cellpadding="0" style="border-collapse:collapse"><tr>'
+        '<td style="vertical-align:middle;padding-right:12px"><div style="width:40px;height:40px;border-radius:999px;'
+        'background:%s;color:%s;font-size:22px;font-weight:700;line-height:40px;text-align:center">%s</div></td>'
+        '<td style="vertical-align:middle"><div style="font-family:%s;font-size:28px;font-weight:700;color:%s;'
+        'line-height:1.1">%s</div><div style="font-size:14px;color:%s;margin-top:3px">Run %s &middot; finished %s'
+        "</div></td></tr></table>"
+        % (soft, colour, mark, DISPLAY, INK, title, MUTED, esc(st["run"]), esc(st["finished"][11:16])),
+    ]
+    if st["warnings"]:
+        p.append(
+            '<div style="background:%s;border-left:4px solid %s;border-radius:8px;padding:12px 14px;margin-top:18px;'
+            'color:%s;font-size:14px"><b>Warnings</b><br>%s</div>'
+            % (AMBER_SOFT, AMBER, AMBER, "<br>".join(esc(w) for w in st["warnings"]))
+        )
     p.append(
-        '<table cellspacing="6" cellpadding="0" style="width:100%%;border-collapse:separate"><tr>%s%s%s%s</tr></table>'
+        '<table role="presentation" cellspacing="6" cellpadding="0" '
+        'style="width:100%%;border-collapse:separate;margin:16px -6px 0"><tr>%s%s</tr><tr>%s%s</tr></table>'
         % (
-            _tile("Run", st["run"][-4:], st["run"][:10]),
             _tile("Size", human(st["size_bytes"]), "%d files" % len(st["uploads"])),
-            _tile("Uploaded", "%d / %d" % (ok, len(st["uploads"])), space or "checksums verified"),
+            _tile("Uploaded", "%d / %d" % (ok, len(st["uploads"])), "checksums verified" if ok else ""),
             _tile("Duration", dur(st["duration_s"]), "%s to %s" % (st["started"][11:16], st["finished"][11:16])),
+            _tile("Dropbox", space.split("%")[0] + "%" if space else "-", "used" if space else "space unknown"),
         )
     )
-    if st["folders"]:
-        rows = [
-            [_code(f["label"]), _badge(f["rc"]), _code(f["path"]), human(f["bytes"]), dur(f["secs"])]
-            for f in st["folders"]
-        ]
-        p.append(
-            _section(
-                "Folders",
-                _table(["Archive", "Result", "Path", "Size", "Time"], rows, right=(3, 4)),
-                "Each folder is a plain <code>.tgz</code>: open it with any archive tool.",
-            )
-        )
     if st["databases"]:
         rows = [
             [
-                _code("%s/%s" % (d["source"], d["db"])),
+                _name("%s/%s" % (d["source"], d["db"]))
+                + (
+                    '<br><span style="font-size:12px;color:%s">%s</span>' % (RED, esc(d["problem"]))
+                    if d.get("problem")
+                    else ""
+                ),
                 _badge(d["rc"]),
-                "%s / %s" % (d.get("tables"), d.get("expected")),
+                "%s/%s" % (d.get("tables"), d.get("expected")),
                 human(d.get("bytes")),
-                dur(d.get("secs")),
-                esc(d.get("problem", "")),
             ]
             for d in st["databases"]
         ]
         p.append(
             _section(
                 "Databases",
-                _table(["Database", "Result", "Tables", "Size", "Time", ""], rows, right=(2, 3, 4)),
-                "Plain <code>.sql.gz</code>. Good only if the dump exits 0, ends with "
-                "<code>-- Dump completed</code> and has as many tables as the database.",
+                _table(["Database", "", "Tables", "Size"], rows, right=(2, 3)),
+                "Plain <b>.sql.gz</b>, checked: the dump finished and has every table.",
+            )
+        )
+    if st["folders"]:
+        rows = [
+            [_name(f["label"], f["path"]), _badge(f["rc"]), human(f["bytes"]), dur(f["secs"])] for f in st["folders"]
+        ]
+        p.append(
+            _section(
+                "Folders",
+                _table(["Archive", "", "Size", "Time"], rows, right=(2, 3)),
+                "Each folder is a plain <b>.tgz</b>: open it with any archive tool.",
             )
         )
     bad = [u for u in st["uploads"] if not u["ok"]]
     note = "Every file was checked against Dropbox's content hash after upload." if not bad else ""
-    rows = [[_code(u["file"]), _badge(u["ok"]), esc(u["detail"])] for u in bad] or [
+    rows = [[_name(u["file"]), _badge(u["ok"]), esc(u["detail"])] for u in bad] or [
         ["%d files to %s" % (ok, _code(st["dropbox_dir"])), _badge(True), ""]
     ]
-    p.append(_section("Dropbox", _table(["Files", "Result", ""], rows), note))
+    p.append(_section("Dropbox", _table(["Files", "", ""], rows), note))
     r = st.get("retention") or {}
     if r:
         gone = r.get("deleted") or []
+        kept = r.get("kept")
         p.append(
             _section(
                 "Retention",
-                _table(
-                    ["Policy", "Deleted", "Kept"],
-                    [
-                        [
-                            esc(r.get("policy", "")),
-                            esc(", ".join(gone)) or "none",
-                            esc(str(r.get("kept") if r.get("kept") is not None else "-")),
-                        ]
-                    ],
+                '<p style="margin:0;font-size:14px;color:%s">Keeping %s. %s%s</p>'
+                % (
+                    MUTED,
+                    esc(r.get("policy", "")),
+                    "Deleted %s." % esc(", ".join(gone)) if gone else "Nothing deleted.",
+                    " %s runs kept." % esc(str(kept)) if kept is not None else "",
                 ),
             )
         )
     p.append(
-        '<p style="margin-top:22px;font-size:14px;color:#8c959f">Sent by Shoebox %s on %s. Log: %s</p></div></div>'
-        % (esc(st["shoebox"]), esc(st["host"]), esc(st["log"]))
+        '<div style="height:22px"></div></div></div>'
+        '<p style="margin:16px 4px 0;font-size:12px;color:%s;line-height:1.6">'
+        '<span style="color:%s">&#9632;</span> Sent by <a href="%s" style="color:%s;text-decoration:none">Shoebox</a> '
+        "%s on %s &middot; log %s</p></div>"
+        % (MUTED, KRAFT, SITE, ACCENT, esc(st["shoebox"]), esc(st["host"]), _code(st["log"], MUTED, 12))
     )
-    return "<!doctype html><html><body style='margin:0;padding:12px;background:#ffffff'>%s</body></html>" % "".join(p)
+    return (
+        '<!doctype html><html><head><meta name="color-scheme" content="light"><meta name="supported-color-schemes" '
+        'content="light"></head><body style="margin:0;padding:16px 10px;background:%s">%s</body></html>'
+        % (BG, "".join(p))
+    )
 
 
 # ------------------------------------------------------------------------------------------ commands

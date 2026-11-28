@@ -3,6 +3,14 @@
 All notable changes. Versions follow [semantic versioning](https://semver.org/); while the version is 0.x,
 a minor release can change the config format, and says so here.
 
+## 0.5.1 - 2026-11-29
+
+### Changed
+
+- **The email report has the website's look**: light page, white card, the Shoebox logo, green and kraft accents,
+  soft status badges, and a phone-friendly layout (each folder's path sits under its name). Databases are listed
+  before folders.
+
 ## 0.5.0 - 2026-11-27
 
 ### Added
