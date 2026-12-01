@@ -613,6 +613,7 @@ class RunTests(unittest.TestCase):
             self.assertEqual(man["files"][0]["sha256"], shoebox.file_hashes(tgz)[0])
             self.assertFalse(os.path.exists(old))  # older than local_keep_days
             self.assertIn("Errors:0", st["subject"])
+            self.assertTrue(st["subject"].startswith("Shoebox Backup Report for "))
             html_page = shoebox.report_html(st)
             self.assertIn("Backup OK", html_page)
             self.assertIn("OPT", shoebox.report_text(st))

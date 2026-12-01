@@ -3,6 +3,13 @@
 All notable changes. Versions follow [semantic versioning](https://semver.org/); while the version is 0.x,
 a minor release can change the config format, and says so here.
 
+## 0.5.2 - 2026-12-01
+
+### Changed
+
+- **The email subject starts with "Shoebox"**: `Shoebox Backup Report for <label>, Size: <GB> GB, Errors:<N>`, so
+  it is clear which tool sent it. Filters on `Backup Report for` or `Errors:` still match.
+
 ## 0.5.1 - 2026-11-29
 
 ### Changed

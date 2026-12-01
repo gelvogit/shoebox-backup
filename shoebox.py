@@ -35,7 +35,7 @@ import xml.etree.ElementTree as ET
 from email.message import EmailMessage
 from email.utils import formataddr, formatdate
 
-VERSION = "0.5.1"
+VERSION = "0.5.2"
 HERE = os.path.dirname(os.path.realpath(__file__))
 RUN_RE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})-(\d{2})(\d{2})$")  # run id, e.g. 2026-11-24-0030
 MONTH_RE = re.compile(r"^\d{4}-\d{2}$")
@@ -1107,7 +1107,7 @@ class Run:
             "errors": self.errors,
             "warnings": self.warnings,
             "size_bytes": size,
-            "subject": "Backup Report for %s, Size: %.2f GB, Errors:%d" % (self.cfg.label, size / 1e9, self.errors),
+            "subject": "Shoebox Backup Report for %s, Size: %.2f GB, Errors:%d" % (self.cfg.label, size / 1e9, self.errors),
             "local_dir": self.local_dir,
             "dropbox_dir": self.remote_dir,
             "folders": self.folders,

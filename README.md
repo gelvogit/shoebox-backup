@@ -320,7 +320,7 @@ Set these in `.env`. The report is sent after every run, good or bad.
 | `EMAIL_TO` | `you@example.com` | Recipient |
 | `EMAIL_FROM`, `EMAIL_FROM_NAME` | `backups@example.com`, `Shoebox` | Sender |
 
-The subject is `Backup Report for <archive_label>, Size: <GB> GB, Errors:<N>`, so a mail filter can flag
+The subject is `Shoebox Backup Report for <archive_label>, Size: <GB> GB, Errors:<N>`, so a mail filter can flag
 `Errors:` other than `0`. The body shows the result, size, upload count and duration, then any warnings,
 then a table of every folder (size, time), every database (tables found against tables expected), the
 Dropbox uploads and retention, and the Dropbox space used. A plain-text version is included for mail
