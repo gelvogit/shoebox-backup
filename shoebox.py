@@ -1107,7 +1107,8 @@ class Run:
             "errors": self.errors,
             "warnings": self.warnings,
             "size_bytes": size,
-            "subject": "Shoebox Backup Report for %s, Size: %.2f GB, Errors:%d" % (self.cfg.label, size / 1e9, self.errors),
+            "subject": "Shoebox Backup Report for %s, Size: %.2f GB, Errors:%d"
+            % (self.cfg.label, size / 1e9, self.errors),
             "local_dir": self.local_dir,
             "dropbox_dir": self.remote_dir,
             "folders": self.folders,
